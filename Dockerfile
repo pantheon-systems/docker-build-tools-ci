@@ -31,6 +31,20 @@ RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | apt-key add
         g++ \
         git
 
+ARG SQLITE_VERSION=3540100
+ARG SQLITE_SHA3_256=b6ced585c750916b1052667239a12c25a7ff34e7f06e1e6e01ecb0427657d9c4
+RUN cd /tmp && \
+    curl -fsSLO https://sqlite.org/2026/sqlite-autoconf-${SQLITE_VERSION}.tar.gz && \
+    [ "$(openssl dgst -sha3-256 -r sqlite-autoconf-${SQLITE_VERSION}.tar.gz | cut -d' ' -f1)" = "${SQLITE_SHA3_256}" ] && \
+    tar xzf sqlite-autoconf-${SQLITE_VERSION}.tar.gz && \
+    cd sqlite-autoconf-${SQLITE_VERSION} && \
+    ./configure --prefix=/usr/local --soname=legacy --all --column-metadata && \
+    make -j"$(nproc)" && \
+    make install && \
+    ldconfig && \
+    cd /tmp && rm -rf sqlite-autoconf-${SQLITE_VERSION}*
+ENV LD_LIBRARY_PATH=/usr/local/lib
+
 # Add necessary PHP Extensions
 RUN pecl config-set php_ini /usr/local/etc/php/php.ini && \
         pear config-set php_ini /usr/local/etc/php/php.ini && \
