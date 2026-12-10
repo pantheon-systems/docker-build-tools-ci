@@ -10,14 +10,14 @@ ARG PHPVERSION
 USER root
 
 # Setup apt keys and install google-chrome.
-RUN echo "deb http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google-chrome.list && \
-    curl https://dl-ssl.google.com/linux/linux_signing_key.pub | apt-key add - && \
+RUN mkdir -p /usr/share/keyrings && \
+    curl -fsSL https://dl.google.com/linux/linux_signing_key.pub -o /usr/share/keyrings/google-chrome.asc && \
+    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.asc] https://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list && \
     apt update -y && \
     apt install -y google-chrome-stable
 
 # Install necessary packages for PHP extensions
-RUN wget -q -O - https://dl.google.com/linux/linux_signing_key.pub | apt-key add - && \
-    apt-get update && \
+RUN apt-get update && \
     apt-get install -y \
         dnsutils \
         libmagickwand-dev \
@@ -71,7 +71,10 @@ RUN gem install public_suffix -v 5.1.1 && gem install circle-cli
 RUN composer selfupdate --2
 
 # Add lab in case anyone wants to automate GitLab MR creation, etc.
-RUN curl -s https://raw.githubusercontent.com/zaquestion/lab/master/install.sh | bash
+RUN curl -fsSL -o /tmp/lab.tar.gz https://github.com/zaquestion/lab/releases/download/v0.25.1/lab_0.25.1_linux_amd64.tar.gz && \
+    echo "0476a5b5406cdb1c0e224463702225588a2ca74bf236d0b93f7985d304efea91  /tmp/lab.tar.gz" | sha256sum -c - && \
+    tar -xzf /tmp/lab.tar.gz -C /usr/local/bin lab && \
+    rm /tmp/lab.tar.gz
 
 # Avoid git errors with safe.directory as user root.
 RUN git config --global --add safe.directory '*'
@@ -89,7 +92,8 @@ USER tester
 RUN git config --global --add safe.directory '*'
 
 # Install terminus
-RUN curl -L https://github.com/pantheon-systems/terminus/releases/download/4.1.3/terminus.phar -o /usr/local/bin/terminus && \
+RUN curl -fsSL https://github.com/pantheon-systems/terminus/releases/download/4.1.3/terminus.phar -o /usr/local/bin/terminus && \
+    echo "84d0cdc308b4810c85c75d959bc18c71fa1279b371a2e32384ff2d63292d9538  /usr/local/bin/terminus" | sha256sum -c - && \
     chmod +x /usr/local/bin/terminus
 RUN terminus self:update
 
